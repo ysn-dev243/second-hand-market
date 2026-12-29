@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.trade.mapper.TradeOrderMapper">
+
+    <sql id="orderColumns">
+        o.id, o.order_no AS orderNo, o.item_id AS itemId,
+        o.item_title AS itemTitle, o.item_price AS itemPrice, o.amount,
+        o.status, o.remark,
+        i.cover_image AS coverImage,
+        o.seller_id AS sellerId, su.nickname AS sellerNickname,
+        o.buyer_id AS buyerId, bu.nickname AS buyerNickname,
+        o.finished_at AS finishedAt, o.created_at AS createdAt
+    </sql>
+
+    <sql id="orderJoin">
+        FROM trade_order o
+        LEFT JOIN item i ON i.id = o.item_id
+        LEFT JOIN sys_user su ON su.id = o.seller_id
+        LEFT JOIN sys_user bu ON bu.id = o.buyer_id
+    </sql>
+
+    <select id="selectOrderPage" resultType="com.campus.trade.vo.OrderVO">
+        SELECT
+        <include refid="orderColumns"/>
+        <include refid="orderJoin"/>
+        WHERE o.deleted = 0
+        <if test="q.buyerId != null">
+            AND o.buyer_id = #{q.buyerId}
+        </if>
+        <if test="q.sellerId != null">
+            AND o.seller_id = #{q.sellerId}
+        </if>
+        <if test="q.status != null and q.status != ''">
+            AND o.status = #{q.status}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (o.item_title LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR o.order_no LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+        ORDER BY o.created_at DESC, o.id DESC
+    </select>
+
+    <select id="selectOrderDetail" resultType="com.campus.trade.vo.OrderVO">
+        SELECT
+        <include refid="orderColumns"/>
+        <include refid="orderJoin"/>
+        WHERE o.id = #{id} AND o.deleted = 0
+    </select>
+
+    <select id="countPendingByItem" resultType="long">
+        SELECT COUNT(*) FROM trade_order
+        WHERE item_id = #{itemId} AND status = 'PENDING' AND deleted = 0
+    </select>
+
+</mapper>
